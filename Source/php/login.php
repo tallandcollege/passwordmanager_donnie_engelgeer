@@ -5,21 +5,28 @@ session_start();
 $loginCheck = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    
-    $stmt = $pdo->prepare('SELECT * FROM hoofdwachtwoorden WHERE wachtwoord = ? LIMIT 1');
-    $stmt->execute([$_POST['password'] ?? '']);
-    $row = $stmt->fetch();
 
-    if ($row == true) {
-        $loginCheck = true;
+    $currentPassword = $_POST['password'];
+
+    $stmt = $pdo->prepare('SELECT * FROM hoofdwachtwoorden LIMIT 1');
+    $stmt->execute();
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    $currentStoredPassword = $row['wachtwoord'];
+
+    [$storedSalt, $storedDigest] = explode(':', $currentStoredPassword, 2);
+
+    $inputDigest = hash('sha256', $storedSalt . $currentPassword);
+
+    if ($inputDigest === $storedDigest) {
+        $_SESSION['logged_in'] = true;
+
+        header("Location: index.php");
+        exit;
+        // echo "Database hash: " . $storedDigest;
+        // echo "<br>";
+        // echo "Input hash: " . $inputDigest;
     }
-}
-
-if ($loginCheck) {
-    $_SESSION['logged_in'] = true;
-
-    header("Location: index.php");
-    exit;
 }
 ?>
 <!DOCTYPE html>
@@ -39,9 +46,10 @@ if ($loginCheck) {
         <input type="password" id="password" name="password" required>
         <br>
         <?php if (isset($_POST['password'])) {
-        echo '<span style="color: red;">Onjuist hoofdwachtwoord ingevoerd</span><br>';
+            echo '<span style="color: red;">Onjuist hoofdwachtwoord ingevoerd</span><br>';
         } ?>
         <button type="submit">Login</button>
     </form>
 </body>
+
 </html>

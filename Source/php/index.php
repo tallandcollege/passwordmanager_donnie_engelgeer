@@ -5,84 +5,162 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PWmanager</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="../css/style.css">
 </head>
 
 <body>
-    <?php require_once 'db.php'; ?>
-    <h1>PWmanager</h1>
-
-
     <?php
     session_start();
+
     if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
         header("Location: login.php");
         exit;
     }
 
-    try {
+    require_once 'db.php';
 
+    try {
         $stmt = $pdo->query("SELECT * FROM wachtwoorditems");
         $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
     } catch (PDOException $e) {
         die("Connection failed: " . $e->getMessage());
     }
     ?>
+
+    <h1>PWmanager</h1>
+
     <div class="box-container">
 
-        <form action="add.php" method="POST" style="display:inline;">
-            <button type="submit">Toevoegen</button>
-        </form>
-        <form action="logout.php" method="POST" style="display:inline;">
-            <button type="submit">Uitloggen</button>
-        </form>
-        <br>
-        <?php if (!empty($items)): ?>
+        <button type="button" onclick="window.location.href='logout.php'">
+            Uitloggen
+        </button>
 
-            <strong>---------------------------------------------------------</strong>
-            <?php foreach ($items as $item): ?>
-                <div class="item-box">
-                    <?php foreach ($item as $column => $value): ?>
-                        <div class="info-row">
-                            <span class="label"><strong><?php echo htmlspecialchars($column); ?>: </strong></span>
-                            <?php if ($column == 'Wachtwoord'): ?>
-                                <span class="value" data-password="<?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?>">••••••••</span>
-                                <button type="button" onclick="showPassword(this)">Toon</button>
-                                <button type="button" onclick="copyPassword(this)">Kopieer</button>
-                            <?php else: ?>
-                                <span class="value"><?php echo htmlspecialchars($value); ?></span>
-                                <?php if ($column == 'Verversingsfrequentie') {
-                                    echo ' dagen';
-                                } ?>
-                            <?php endif; ?>
-                        </div>
+        <button type="button" onclick="window.location.href='reset.php'">
+            Reset hoofdwachtwoord
+        </button>
 
-                    <?php endforeach; ?>
+        <br><br>
 
-                    <form action="edit.php" method="POST" style="display:inline;">
-                        <button type="submit" id="edit-<?php echo $item['Id']; ?>" name="id" value="<?php echo $item['Id']; ?>">Aanpassen</button>
-                    </form>
+        <button type="button" onclick="window.location.href='add.php'">
+            Toevoegen
+        </button>
 
-                    <form action="delete.php" method="POST" style="display:inline;">
-                        <button type="submit" id="delete-<?php echo $item['Id']; ?>" name="id" value="<?php echo $item['Id']; ?>">Verwijderen</button>
-                    </form>
-                    <br>
+        <?php if (!empty($items)) {
 
-                    <strong>---------------------------------------------------------</strong>
-                </div>
-            <?php endforeach; ?>
+            $categories = array_unique(array_filter(array_column($items, 'Categorie')));
+            sort($categories);
+        ?>
 
-        <?php else: ?>
+            <select id="categoryFilter" onchange="filterCategories()">
+                <option value="all">Alle categorieën</option>
+
+                <?php foreach ($categories as $category): ?>
+                    <option value="<?php echo htmlspecialchars($category, ENT_QUOTES, 'UTF-8'); ?>">
+                        <?php echo htmlspecialchars($category); ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+
+            <br><br>
+
+            <?php foreach ($items as $item) { ?>
+                <table class="item-table" data-category="<?php echo htmlspecialchars($item['Categorie']); ?>">
+                    <tbody>
+
+                        <?php foreach ($item as $column => $value) { ?>
+
+                            <tr>
+                                <th>
+                                    <?php echo htmlspecialchars($column); ?>
+                                </th>
+
+                                <td>
+                                    <?php if ($column == 'Wachtwoord') { ?>
+
+                                        <span class="value"
+                                            data-password="<?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?>">
+                                            ••••••••
+                                        </span>
+
+                                        <button type="button" onclick="showPassword(this)">
+                                            Toon
+                                        </button>
+
+                                        <button type="button" onclick="copyPassword(this)">
+                                            Kopieer
+                                        </button>
+
+                                    <?php } else { ?>
+
+                                        <?php echo htmlspecialchars($value); ?>
+
+                                        <?php if ($column == 'Verversingsfrequentie') { ?>
+                                            dagen
+                                        <?php } ?>
+
+                                    <?php } ?>
+                                </td>
+                            </tr>
+
+                        <?php } ?>
+
+                        <tr>
+                            <td colspan="2">
+
+                                <form action="edit.php" method="POST" style="display:inline;">
+                                    <button type="submit"
+                                        name="id"
+                                        value="<?php echo $item['Id']; ?>">
+                                        Aanpassen
+                                    </button>
+                                </form>
+
+                                <form action="delete.php" method="POST" style="display:inline;">
+                                    <button type="submit"
+                                        name="id"
+                                        value="<?php echo $item['Id']; ?>">
+                                        Verwijderen
+                                    </button>
+                                </form>
+
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            <?php } ?>
+
+        <?php } else { ?>
+
             <p>Geen wachtwoorditems gevonden</p>
-        <?php endif; ?>
+
+        <?php } ?>
+
     </div>
+
 </body>
 
 <script>
-    function showPassword(btn) {
-        var valueSpan = btn.closest('.info-row').querySelector('.value');
+    function filterCategories() {
+        var selectedCategory = document.getElementById('categoryFilter').value;
 
-        if (valueSpan.textContent === '••••••••') {
+        var tables = document.querySelectorAll('.item-table');
+
+        tables.forEach(function(table) {
+            var category = table.dataset.category;
+
+            if (selectedCategory === 'all' || category === selectedCategory) {
+                table.style.display = '';
+            } else {
+                table.style.display = 'none';
+            }
+        });
+    }
+
+    function showPassword(btn) {
+        var valueSpan = btn.closest('td').querySelector('.value');
+
+        if (valueSpan.textContent.trim() === '••••••••') {
             valueSpan.textContent = valueSpan.dataset.password;
             btn.textContent = 'Verberg';
         } else {
@@ -92,19 +170,20 @@
     }
 
     function copyPassword(btn) {
-        var valueSpan = btn.closest('.info-row').querySelector('.value');
+        var valueSpan = btn.closest('td').querySelector('.value');
         var copyText = valueSpan.dataset.password || valueSpan.textContent.trim();
+
         if (navigator.clipboard && window.isSecureContext) {
             navigator.clipboard.writeText(copyText).then(function() {
                 btn.textContent = "Gekopieerd!";
-                setTimeout(() => btn.textContent = "kopieer", 1500);
+                setTimeout(() => btn.textContent = "Kopieer", 1500);
             });
         } else {
-            // Fallback for plain HTTP (e.g., local IP or custom local domain)
             var textArea = document.createElement("textarea");
             textArea.value = copyText;
             textArea.style.position = "fixed";
             textArea.style.left = "-9999px";
+
             document.body.appendChild(textArea);
             textArea.focus();
             textArea.select();
@@ -112,7 +191,9 @@
             document.body.removeChild(textArea);
 
             btn.textContent = "Gekopieerd!";
-            setTimeout(() => btn.textContent = "kopieer", 1500);
+            setTimeout(() => btn.textContent = "Kopieer", 1500);
         }
     }
 </script>
+
+</html>

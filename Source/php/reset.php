@@ -23,6 +23,9 @@ session_start();
 
 <body>
     <h1>PWmanager</h1>
+    <button type="button" onclick="window.location.href='index.php'">
+            Terug
+    </button>
     <form action="reset.php" method="POST">
         <label for="currentPassword">Huidige Wachtwoord:</label>
         <input type="password" id="currentPassword" name="currentPassword" required>
