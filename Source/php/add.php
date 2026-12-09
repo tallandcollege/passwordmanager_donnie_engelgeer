@@ -61,7 +61,7 @@
                 <tr>
                     <td>
                         <label for="Wachtwoord-Verversingsfrequentie">
-                            Verversingsfrequentie wachtwoord:
+                            Verversingsfrequentie wachtwoord
                         </label>
                     </td>
                     <td>

@@ -62,7 +62,7 @@
                 <?php $freq = $item['Verversingsfrequentie'] ?? ''; ?>
 
                 <tr>
-                    <td><label for="Wachtwoord-Verversingsfrequentie">Verversingsfrequentie wachtwoord:</label></td>
+                    <td><label for="Wachtwoord-Verversingsfrequentie">Verversingsfrequentie wachtwoord</label></td>
                     <td>
                         <select id="Wachtwoord-Verversingsfrequentie" name="Wachtwoord-Verversingsfrequentie">
                             <option value="" disabled <?php if ($freq === '') echo 'selected'; ?>>Kies een periode</option>
